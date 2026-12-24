@@ -31,7 +31,7 @@ LEGACY_OPPORTUNITIES_FILE = BASE_DIR / "opportunities.json"
 LEGACY_BOOKMARKS_FILE = BASE_DIR / "bookmarks.json"
 LEGACY_PROFILE_FILE = BASE_DIR / "profile.json"
 
-SCHEMA_VERSION = "5"
+SCHEMA_VERSION = "6"
 DEMO_USER_ID = 1
 DEMO_USER_EMAIL = "demo@opportunity.local"
 
@@ -350,6 +350,27 @@ def _schema_sql() -> str:
 
     CREATE INDEX IF NOT EXISTS idx_application_status_user
         ON application_status(user_id, status);
+
+    CREATE TABLE IF NOT EXISTS auto_apply_runs (
+        id {serial},
+        run_id TEXT NOT NULL,
+        user_id INTEGER NOT NULL,
+        opportunity_url TEXT NOT NULL,
+        application_url TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL DEFAULT '',
+        organization TEXT NOT NULL DEFAULT '',
+        ats TEXT NOT NULL DEFAULT '',
+        decision TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_auto_apply_runs_user
+        ON auto_apply_runs(user_id, created_at);
+
+    CREATE INDEX IF NOT EXISTS idx_auto_apply_runs_decision
+        ON auto_apply_runs(user_id, decision);
     """
 
 

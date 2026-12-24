@@ -16,6 +16,10 @@ structured records with Gemini; validates them; stores them in SQLite
 or PostgreSQL; and ranks them against a student profile in a React
 dashboard.
 
+An optional **autonomous auto-apply engine** can then fill and submit
+applications through official ATS career pages without per-application
+approval, while refusing job boards that forbid automation.
+
 This project grew out of an earlier drone-hackathon scout. Its search,
 AI filtering, link checking, email digest, and GitHub Actions ideas are
 preserved and generalized in Opportunity Agent.
@@ -89,6 +93,24 @@ preserved and generalized in Opportunity Agent.
 - Loading, empty, error, and backend-offline states.
 - "Explore opportunities" smoothly scrolls to the results workspace.
 
+### Autonomous applications
+- **Autonomous auto-apply engine** that fills and submits ATS
+  applications unattended — no per-application approval.
+- Submits only through official ATS career pages: Greenhouse, Lever,
+  Ashby, Workable, SmartRecruiters, Recruitee, Jobvite, and Breezy.
+- Refuses boards that forbid automation (LinkedIn, Indeed, Unstop,
+  Internshala, and more) and reports them as `skipped` with a reason.
+- `--plan` shows exactly what would be submitted, without a browser.
+- `--dry-run` fills every form but stops before submit.
+- Profile-driven answers: name, contact, links, college, degree, and a
+  map of explicit screening answers in `autoapply.json`.
+- Per-run (`max_per_run`) and daily (`daily_cap`) caps, plus
+  already-applied de-duplication.
+- Every attempt is logged with an honest outcome: `submitted`, `filled`,
+  `needs_review`, `failed`, or `skipped`. CAPTCHAs and unknown required
+  questions stop the submission instead of guessing.
+- A confirmed submission marks the application tracker as `applied`.
+
 ### Accounts and security
 - Optional JWT authentication (`AUTH_REQUIRED=1`).
 - PBKDF2-SHA256 password hashing with per-password salt.
@@ -110,7 +132,7 @@ preserved and generalized in Opportunity Agent.
 - Verification and reset emails through Gmail SMTP.
 - GitHub Actions scheduled discovery with JSON snapshot persistence.
 - Docker multi-stage build; Render blueprint included.
-- 98 SQLite tests + 4 PostgreSQL integration tests, plus two Playwright
+- 119 SQLite tests + 4 PostgreSQL integration tests, plus two Playwright
   browser flows.
 
 ---
@@ -200,6 +222,35 @@ $env:SERVE_FRONTEND = "1"
 .\.venv\Scripts\python.exe -m uvicorn api:app --host 0.0.0.0 --port 8000
 ```
 
+### 4. Autonomous applications (optional)
+
+Auto-apply is an operator tool that runs on this machine; the public web
+service never launches a browser.
+
+```powershell
+cd F:\opportunity-agent
+
+# Configure it (never commit autoapply.json)
+Copy-Item autoapply.json.example autoapply.json
+notepad autoapply.json   # set resume_path and your screening answers
+
+# Install the browser driver
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\playwright.exe install
+
+# Preview what would be submitted, then fill without submitting
+.\.venv\Scripts\python.exe .\auto_apply.py --plan
+.\.venv\Scripts\python.exe .\auto_apply.py --dry-run
+
+# Autonomous submission (requires "enabled": true, or --force)
+.\.venv\Scripts\python.exe .\auto_apply.py --force --limit 5
+```
+
+> Defaults to the locally installed Microsoft Edge
+> (`browser_channel: "msedge"`), so `playwright install` is only needed
+> if you prefer bundled Chromium. Set `"headless": false` (or pass
+> `--headful`) to watch it work.
+
 ---
 
 ## Environment variables
@@ -277,6 +328,33 @@ malformed rows do not silently accumulate.
 
 ---
 
+## Auto-apply commands
+
+```powershell
+# Show the plan (no browser)
+.\.venv\Scripts\python.exe .\auto_apply.py --plan
+
+# Fill every form but never submit
+.\.venv\Scripts\python.exe .\auto_apply.py --dry-run
+
+# Run autonomously; caps and de-duplication are enforced
+.\.venv\Scripts\python.exe .\auto_apply.py --force --limit 5
+
+# Narrow the run
+.\.venv\Scripts\python.exe .\auto_apply.py --force `
+  --types internship,job --min-score 60 --limit 10
+
+# Watch the browser and print a JSON summary
+.\.venv\Scripts\python.exe .\auto_apply.py --headful --json
+```
+
+`--force` runs even when `autoapply.json` has `"enabled": false`; a
+normal autonomous run just needs `enabled: true`. Each run writes
+`autoapply_report.json` (gitignored) and rows in `auto_apply_runs`.
+Configure behaviour in `autoapply.json` (see `autoapply.json.example`).
+
+---
+
 ## API overview
 
 | Method | Endpoint | Auth | Purpose |
@@ -316,14 +394,15 @@ when authentication is enabled.
 ## Testing
 
 ```powershell
-# Backend unit, database, auth, API, validation, scoring, digest tests
+# Backend unit, database, auth, API, validation, scoring, digest,
+# and auto-apply tests
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Current result: **98 passed, 4 skipped** with SQLite (PostgreSQL tests
+Current result: **119 passed, 4 skipped** with SQLite (PostgreSQL tests
 are skipped unless a database is configured). With the local PostgreSQL
-server enabled: **102 passed**.
+server enabled: **123 passed**.
 
 ```powershell
 # Starts a temporary PostgreSQL server with pgserver and runs the 3
@@ -405,8 +484,12 @@ resume.py               PDF/DOCX/TXT resume text extraction
 ├── text_utils.py           Whitespace/encoding hygiene
 ├── run_agent.py            Discovery pipeline CLI
 ├── notify.py               HTML email digest
+├── autoapply.py            Auto-apply planning, settings, run log
+├── autoapply_browser.py    Playwright driver + ATS adapters
+├── auto_apply.py           Auto-apply CLI
+├── autoapply.json.example  Auto-apply configuration template
 ├── agent.py                Legacy original drone scout (kept for history)
-├── tests/                  98 SQLite tests + 4 PostgreSQL tests
+├── tests/                  119 SQLite tests + 4 PostgreSQL tests
 ├── scripts/
 │   ├── e2e_bookmarks.py    Playwright bookmark/details flow
 │   ├── e2e_auth.py         Playwright auth flow
@@ -458,7 +541,11 @@ not an eligibility decision.
 ## Security notes
 
 Implemented:
-- `.env`, local profile, bookmarks, and database files are gitignored.
+- `.env`, local profile, bookmarks, auto-apply settings/reports, and
+  database files are gitignored.
+- Auto-apply stores no credentials, never solves a CAPTCHA, and refuses
+  hosts that forbid automation; it runs locally, not in the public web
+  service.
 - Password hashing uses PBKDF2-SHA256 with random salts.
 - JWT sessions are signed, expiring, and revocable server-side.
 - Email verification and password reset use single-use, expiring,
@@ -530,6 +617,9 @@ Render and may have its own retention policy.
 - **Phase G — Interview readiness:** see
   [`docs/INTERVIEW.md`](docs/INTERVIEW.md) for a demo script, likely
   questions, and a code tour.
+- **Phase H — Autonomous apply:** a Playwright auto-apply engine with
+  per-run and daily caps, a run log, and honest refusals on boards that
+  forbid automation.
 
 ---
 
@@ -543,6 +633,15 @@ Render and may have its own retention policy.
   inventing one (validation rejects only dates that are malformed or past).
 - Existing stored records may contain older encoding artifacts; new
   records are cleaned automatically.
+- Auto-apply submits only on supported ATS career pages. Job boards that
+  forbid automation are refused, so coverage depends on where a listing
+  is hosted.
+- Auto-apply cannot solve CAPTCHAs or assessments; those applications
+  stop at `needs_review`.
+- ATS forms change over time; a changed form degrades to
+  `needs_review` rather than submitting incomplete answers.
+- Auto-apply answers come only from your profile and the answers you
+  write in `autoapply.json`. It never invents an answer.
 
 Always verify on the official page before applying.
 

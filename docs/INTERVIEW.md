@@ -10,7 +10,9 @@ software engineering or AI/ML placement interview.
 > validates them, stores them in SQLite or PostgreSQL, and ranks them against a
 > personal profile. The hard part is not calling an LLM — it is refusing
 > to trust it. I added evidence snippets, deadline-evidence rules, an
-> honest link checker, deduplication, and per-user data isolation.
+> honest link checker, deduplication, and per-user data isolation. It
+> also auto-applies to supported ATS pages unattended, while refusing
+> boards that forbid automation and never inventing an answer.
 
 ## Demo script (5 minutes)
 
@@ -23,8 +25,12 @@ software engineering or AI/ML placement interview.
 5. **Profile** — change a skill or interest, save, and show the
    recommendation score/reasons changing.
 6. **API docs** — open `/docs`, mention validation and auth dependencies.
-7. **Tests** — run `pytest`, mention 102 tests and the Playwright flows.
-8. **Architecture** — open `docs/ARCHITECTURE.md`; discuss trust
+7. **Tests** — run `pytest`, mention 119 SQLite tests plus 4 PostgreSQL
+   integration tests and the Playwright flows.
+8. **Auto-apply** — run `python auto_apply.py --plan`, then `--dry-run`.
+   Show that unsupported or anti-automation boards are listed as
+   `skipped` with a reason, and that the engine never submits blindly.
+9. **Architecture** — open `docs/ARCHITECTURE.md`; discuss trust
    boundaries and SQLite trade-offs.
 
 Do not trigger live discovery during a short interview unless the
@@ -59,8 +65,8 @@ interviewer asks; it spends Tavily/Gemini credits and takes time.
   integrity errors for both backends.
 - The legacy JSON files are imported once, so the original project's
   data was not discarded.
-- Schema version 3 adds sessions, auth tokens, rate limits, and a
-  cross-process discovery lock.
+- Schema versions 3–6 add sessions, auth tokens, rate limits, a
+  cross-process discovery lock, and the auto-apply run log.
 - Per-user tables avoid the common portfolio mistake of one global
   profile/bookmark list.
 
@@ -76,6 +82,18 @@ interviewer asks; it spends Tavily/Gemini credits and takes time.
   discovery, and link checks.
 - Every user-scoped query includes `user_id`; tests prove Alice cannot
   read Bob's bookmarks or profile.
+
+### 6. Auto-apply is constrained on purpose
+- It only fills and submits on official ATS career pages; boards that
+  forbid automation (LinkedIn, Indeed, Unstop, Internshala, ...) are
+  refused by host before a browser ever opens.
+- A CAPTCHA, an unknown required question, or an unconfirmed submit
+  becomes `needs_review`, never a blind guess.
+- Answers come only from the profile and explicit `autoapply.json`
+  answers, so the engine cannot invent facts on a resume.
+- Per-run and daily caps plus already-applied de-duplication bound the
+  blast radius; the browser half is a separate module, so logic that can
+  be tested never imports Playwright.
 
 ## Likely questions and answers
 
@@ -104,6 +122,14 @@ continues.
 Page content is labeled untrusted in the prompt, the model is told not
 to follow embedded instructions, and output is parsed as data — never
 executed. The model also cannot run tools in this pipeline.
+
+**Isn't auto-applying spammy or against the rules?**
+Partly, which is why it is deliberately narrow. It refuses hosts whose
+terms ban automation and only acts on official ATS pages that employers
+publish for applicants. It is capped per run and per day, skips anything
+already applied to, and stops at CAPTCHAs and unknown required questions
+rather than blasting hundreds of low-quality applications. Higher volume
+also measurably lowers interview rates, so the caps are a feature.
 
 **Why SQLite, and why PostgreSQL too?**
 SQLite gives real transactions and migrations with zero infrastructure.
@@ -146,21 +172,28 @@ contains. The product communicates this uncertainty instead of hiding it.
 | Validation rules | `validator.py` |
 | Link checks / SSRF guard | `verification.py` |
 | Ranking | `scorer.py` |
+| Auto-apply planning, settings, run log | `autoapply.py` |
+| Playwright driver and ATS adapters | `autoapply_browser.py` |
+| Auto-apply CLI | `auto_apply.py` |
 | React shell | `frontend/src/App.jsx` |
 | Auth UI | `frontend/src/AuthScreen.jsx` |
 | Detail/evidence UI | `frontend/src/OpportunityDetail.jsx` |
 
 ## Metrics to quote accurately
 
-- 102 automated tests: 98 SQLite + 4 PostgreSQL integration tests.
+- 123 automated tests: 119 SQLite + 4 PostgreSQL integration tests.
 - 2 Playwright browser flows (bookmarks/detail, verification/reset/profile).
 - 7 opportunity categories.
 - 6 scoring components with transparent reasons.
-- Storage migration: legacy JSON → SQLite/PostgreSQL (schema version 3).
+- Storage migration: legacy JSON → SQLite/PostgreSQL (schema version 6).
+- Auto-apply: 8 supported ATS families, 11 refused anti-automation boards,
+  5 honest run outcomes (`submitted`/`filled`/`needs_review`/`failed`/
+  `skipped`).
 - Security controls: PBKDF2, revocable sessions, verification, reset,
   lockout, rate limits, SSRF guard.
 - Product features: resume onboarding, deep discovery, advanced filters,
-  application tracker, skill gaps, deadline radar, similar opportunities.
+  application tracker, skill gaps, deadline radar, similar opportunities,
+  autonomous ATS auto-apply.
 
 Avoid quoting user numbers or deployment traffic; the project has not
 been publicly deployed yet.

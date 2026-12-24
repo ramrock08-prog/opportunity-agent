@@ -35,6 +35,26 @@ search.py (Tavily) -> ai.py (Gemini) -> validator.py -> dedup.py
 curated.py (open-source internship datasets) -> normalize -> dedup -> database
 ```
 
+Auto-apply is a browser-driven pipeline, callable from the CLI:
+
+```text
+storage (applications with URLs)
+     |
+     v
+autoapply.build_plan  -> classify ATS host -> score -> skip / apply
+     |                                        |
+     |                              blocked or unsupported -> skip
+     v
+autoapply.run_auto_apply
+     |-- daily cap + applied-url de-dup
+     |-- autoapply_browser.ApplicationBot (Playwright)
+     |        |-- fill fields, upload resume, answer known questions
+     |        |-- CAPTCHA or unknown required question -> needs_review
+     |        +-- submit -> confirmation check -> submitted
+     v
+auto_apply_runs (log)  +  application_status (mark applied)
+```
+
 ## Main request flows
 
 ### Dashboard load
@@ -125,7 +145,30 @@ curated.py (open-source internship datasets) -> normalize -> dedup -> database
 This avoids an arbitrary-URL proxy (SSRF) while still giving the user
 useful evidence.
 
-## Database schema (version 3)
+### Auto-apply
+
+1. `auto_apply.py` loads `autoapply.json` (or defaults) and the
+   opportunities, profile, and already-applied URLs.
+2. `autoapply.build_plan` keeps only enabled types with an application
+   URL, drops anything already applied, and classifies each URL.
+3. URLs on supported ATS hosts get a relevance score; anything below
+   `min_score` is skipped. Blocked boards (LinkedIn, Indeed, Unstop,
+   Internshala, ...) and unknown hosts are skipped with a reason.
+4. `run_auto_apply` enforces `max_per_run` and the `daily_cap` using
+   `submitted_today`.
+5. `autoapply_browser.ApplicationBot` opens each form in Playwright,
+   fills fields by label, uploads the resume, answers known screening
+   questions, and submits.
+6. A CAPTCHA, an unknown required question, or a missing confirmation
+   screen stops the submission and records `needs_review`; the form is
+   never submitted blindly.
+7. Every attempt is written to `auto_apply_runs`. A confirmed
+   submission also sets the tracker row to `applied`.
+
+The engine never stores credentials and never solves a CAPTCHA. It is a
+local/operator tool: the public web service does not launch browsers.
+
+## Database schema (version 6)
 
 ```sql
 opportunities(
@@ -171,6 +214,12 @@ application_status(
   user_id REFERENCES users(id),
   opportunity_url, status, note, updated_at,
   PRIMARY KEY(user_id, opportunity_url)
+)
+
+auto_apply_runs(
+  id, run_id, user_id REFERENCES users(id),
+  opportunity_url, application_url, title, organization,
+  ats, decision, reason, created_at
 )
 ```
 
@@ -221,6 +270,7 @@ PostgreSQL integration tests run against a real server in CI and through
 | Email tokens | Untrusted | SHA-256 hashed at rest, single-use, expiring |
 | Email HTML | Rendered text | `html.escape` for every dynamic value |
 | React UI | Escaped by default | No `dangerouslySetInnerHTML` |
+| Application form pages | Untrusted | Filled by Playwright; CAPTCHA or unknown required field stops submission |
 
 ## Authentication design
 
@@ -266,3 +316,8 @@ corpus.
 - Verification blocked by a site → reported as `blocked`, not `dead`.
 - Multi-worker discovery → prevented by the database lock when workers
   share one database; separate databases require a queue.
+- Auto-apply without Playwright → CLI exits with an install hint.
+- ATS form markup changes → the field fill degrades to `needs_review`
+  rather than submitting incomplete data.
+- CAPTCHA, MFA, or an unknown required question → recorded as
+  `needs_review` and left for the user.

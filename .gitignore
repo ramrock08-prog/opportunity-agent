@@ -11,6 +11,8 @@ __pycache__/
 opportunities.backup.json
 profile.json
 bookmarks.json
+autoapply.json
+autoapply_report.json
 *.db
 *.db-shm
 *.db-wal

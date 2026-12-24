@@ -3,6 +3,32 @@
 All notable changes to Opportunity Agent are recorded here. The README
 and this changelog are updated together for every change.
 
+## 2026-11-23 — Autonomous auto-apply
+
+- Added an **autonomous auto-apply engine** (`autoapply.py`,
+  `autoapply_browser.py`, `auto_apply.py`). It plans which saved
+  opportunities to submit, fills each ATS form from the profile, uploads
+  the resume, answers known screening questions, and submits **without
+  manual approval**.
+- Auto-apply only submits through official ATS career pages
+  (Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Recruitee,
+  Jobvite, Breezy). LinkedIn, Indeed, Unstop, Internshala, and other
+  boards that ban automation are refused and reported as `skipped`.
+- Added `autoapply.json` configuration (gitignored) with types,
+  `min_score`, `daily_cap`, `max_per_run`, resume path, and explicit
+  screening answers. See `autoapply.json.example`.
+- Added the `auto_apply.py` CLI: `--plan`, `--dry-run`, `--force`,
+  `--limit`, `--min-score`, `--types`, `--headful`, `--json`.
+- Added the `auto_apply_runs` table (schema version 6) logging every
+  attempt (`submitted`, `filled`, `needs_review`, `failed`, `skipped`),
+  plus a `submitted_today` daily cap and `applied_urls` de-duplication.
+  Successful submissions also mark the tracker as `applied`.
+- Honest behaviour: a CAPTCHA, an unknown required question, or a
+  missing confirmation screen stops the submission and reports
+  `needs_review` instead of guessing.
+- Added **21 auto-apply unit tests** (classification, plan, settings,
+  answer synthesis, run log). Suite: **119 passed, 4 skipped**.
+
 ## 2026-11-21
 
 - Added a **location filter** (for example `India`, `Bengaluru`, `Remote`)

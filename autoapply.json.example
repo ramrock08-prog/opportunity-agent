@@ -1,0 +1,23 @@
+{
+  "enabled": false,
+  "types": ["internship", "job"],
+  "min_score": 40,
+  "daily_cap": 10,
+  "max_per_run": 20,
+  "submit": true,
+  "headless": true,
+  "browser_channel": "msedge",
+  "delay_seconds": 3.0,
+  "resume_path": "C:/Users/you/Documents/resume.pdf",
+  "cover_letter_path": "",
+  "email": "",
+  "allow_generic": false,
+  "answers": {
+    "Are you legally authorized to work in the country of the job?": "Yes",
+    "Will you now or in the future require sponsorship?": "No",
+    "What is your current GPA?": "8.5/10",
+    "When can you start?": "Immediately",
+    "Are you willing to relocate?": "Yes",
+    "How did you hear about this role?": "Company careers page"
+  }
+}
