@@ -2,68 +2,83 @@
 
 [![CI](https://github.com/ramrock08-prog/opportunity-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/ramrock08-prog/opportunity-agent/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 
 **An AI-powered opportunity discovery platform for students.**
 
-Repository: <https://github.com/ramrock08-prog/opportunity-agent>  
-Live demo: <https://opportunity-agent-v39s.onrender.com>  
-CI: [all backend, frontend, and PostgreSQL jobs passing](https://github.com/ramrock08-prog/opportunity-agent/actions)  
-Last updated: **23 November 2026**
+- Repository: <https://github.com/ramrock08-prog/opportunity-agent>
+- Live demo: <https://opportunity-agent-v39s.onrender.com>
+
+## Overview
 
 Opportunity Agent searches the web for internships, hackathons, jobs,
 scholarships, fellowships, competitions, and research programs; extracts
-structured records with Gemini; validates them; stores them in SQLite
-or PostgreSQL; and ranks them against a student profile in a React
-dashboard.
+structured records with Gemini; validates and deduplicates them; stores
+them in SQLite or PostgreSQL; and ranks them against a student profile in
+a React dashboard.
 
-An optional **autonomous auto-apply engine** can then fill and submit
-applications through official ATS career pages without per-application
-approval, while refusing job boards that forbid automation.
+An optional **local auto-apply engine** can fill and submit applications
+on supported official ATS career pages without per-application approval.
+It refuses job boards that prohibit automation and is not part of the
+deployed web service. See [`docs/AUTO_APPLY.md`](docs/AUTO_APPLY.md).
 
-This project grew out of an earlier drone-hackathon scout. Its search,
-AI filtering, link checking, email digest, and GitHub Actions ideas are
-preserved and generalized in Opportunity Agent.
+> **Data-quality principle:** Opportunity Agent does not claim an
+> opportunity is "verified open". Link checks prove only that a page
+> responded. Deadline, eligibility, and open/closed status must be
+> confirmed on the official page.
 
-![Opportunity Agent dashboard](docs/screenshots/dashboard.png)
+## Problem statement
 
-<details>
-<summary>Opportunity detail drawer</summary>
+Student opportunities are scattered across company career sites, job
+boards, listing repositories, and social posts. The same role appears in
+multiple places, deadlines and eligibility are often missing or stale,
+and generic search results are hard to compare against a student's
+skills, interests, and location preferences.
 
-![Opportunity detail drawer](docs/screenshots/opportunity-detail.png)
+Opportunity Agent addresses this by:
 
-</details>
+- searching with profile-aware queries and official career-site filters;
+- extracting structured records from source snippets with evidence;
+- rejecting malformed, low-confidence, or stale records;
+- deduplicating by URL and by title plus organization;
+- ranking opportunities transparently against the student profile; and
+- keeping the student's profile, bookmarks, and application tracker
+  private to their account.
 
-> **Data-quality principle:** this app does not claim an opportunity is
-> "verified open". Link checks prove only that a page responded. Deadline,
-> eligibility, and open/closed status must be confirmed on the official
-> page.
-
----
-
-## Features
+## Key features
 
 ### Discovery and AI
-- Profile-aware Tavily search across seven opportunity categories.
+
+- Profile-aware Tavily search across seven opportunity categories:
+  internship, hackathon, job, scholarship, fellowship, competition, and
+  research.
 - Deep internship/job search with official-career queries, directory
-  filtering, and up to 10 Gemini extractions per run.
+  filtering, and configurable Gemini extraction limits (1–10 via the API,
+  1–20 via the CLI).
 - Candidate history so repeated searches keep finding new listings.
-- Curated datasets are cached for 24 hours (`CURATED_CACHE_HOURS`) to
-  avoid re-downloading 15 MB on every sync.
-- Gemini structured extraction with strict anti-hallucination rules.
-- Verbatim evidence snippets stored with each record.
+- Curated internship import from open-source Summer 2027 listing datasets
+  (SimplifyJobs and vanshb03), filtered for India/remote, undergraduate
+  eligibility, and profile relevance.
+- Curated dataset caching (`CURATED_CACHE_HOURS`, default 24 hours).
+- Gemini structured extraction with strict anti-hallucination rules and
+  verbatim evidence snippets.
 - Deadlines are only accepted when the source supports them.
-- Rule-based validation (URLs, category, confidence, date format, past deadlines).
+- Rule-based validation (URLs, category, confidence, date format, past
+  deadlines, training/course listings, social-media-only application
+  links).
 - URL and title/organization deduplication.
 - Optional on-demand link verification with honest status reporting.
-- SSRF protection: verification only fetches stored URLs on public hosts.
+- SSRF protection: verification only fetches stored URLs on public hosts
+  and re-checks every redirect.
 
 ### Web application
-- Responsive React dashboard with dark sidebar.
-- Search, category filters, and advanced work-mode / deadline / skills /
-  location filters.
-- Personalized "For you" ranking with transparent reasons, synonym-aware
-  interest matching, and skill matching even when a source omits the
-  required-skills list.
+
+- Responsive React dashboard with a collapsible mobile sidebar.
+- Search, category filters, and advanced work-mode, deadline, skills,
+  location, and application-status filters.
+- Personalized "For you" ranking with transparent reasons,
+  synonym-aware interest matching, and skill matching even when a source
+  omits the required-skills list.
 - Save/unsave opportunities with persistent per-user bookmarks.
 - Application tracker with interested/applied/interview/offer/rejected
   stages and private notes.
@@ -73,454 +88,516 @@ preserved and generalized in Opportunity Agent.
 - Similar-opportunity suggestions and shareable links.
 - One-click **Apply** button that opens the official application page and
   marks the opportunity as applied in the tracker.
-- **Curated internship import** from open-source listing datasets
-  (17,000+ listings) filtered for India/remote, undergraduate
-  (Bachelor's) eligibility, and profile relevance, with Summer 2027
-  internships prioritized for 3rd-year students graduating in 2028.
+- Curated internship import from the dashboard.
 - Opportunity detail drawer with eligibility, skills, stipend, evidence,
   source/application links, and a manual link check.
 - First-run profile onboarding for new accounts.
-- Resume/CV upload (PDF, DOCX, TXT) auto-fills the profile with Gemini,
-  available from first-run onboarding and an always-visible Import resume
-  button.
+- Resume/CV upload (PDF, DOCX, TXT, 5 MB limit) that auto-fills the
+  profile with Gemini, available from onboarding and an always-visible
+  Import resume button.
 - Automatic internship/job discovery after the first profile save.
-- Profile editor for degree, branch, year, skills, interests, locations,
-  remote preference, and categories.
-- **Load more** pagination so large result sets stay fast.
-- **Mobile navigation** with a collapsible sidebar.
-- **Profile-strength panel** with a completeness score and suggestions.
-- Application **status filter** and persistent application notes.
+- Profile editor for degree, branch, year, contact details, skills,
+  interests, locations, remote preference, and categories.
+- Profile-strength panel with a completeness score and suggestions.
+- **Load more** pagination (24 cards at a time) for large result sets.
 - Loading, empty, error, and backend-offline states.
-- "Explore opportunities" smoothly scrolls to the results workspace.
-
-### Autonomous applications
-- **Autonomous auto-apply engine** that fills and submits ATS
-  applications unattended — no per-application approval.
-- Submits only through official ATS career pages: Greenhouse, Lever,
-  Ashby, Workable, SmartRecruiters, Recruitee, Jobvite, and Breezy.
-- Refuses boards that forbid automation (LinkedIn, Indeed, Unstop,
-  Internshala, and more) and reports them as `skipped` with a reason.
-- `--plan` shows exactly what would be submitted, without a browser.
-- `--dry-run` fills every form but stops before submit.
-- Profile-driven answers: name, contact, links, college, degree, and a
-  map of explicit screening answers in `autoapply.json`.
-- Per-run (`max_per_run`) and daily (`daily_cap`) caps, plus
-  already-applied de-duplication.
-- Every attempt is logged with an honest outcome: `submitted`, `filled`,
-  `needs_review`, `failed`, or `skipped`. CAPTCHAs and unknown required
-  questions stop the submission instead of guessing.
-- A confirmed submission marks the application tracker as `applied`.
 
 ### Accounts and security
+
 - Optional JWT authentication (`AUTH_REQUIRED=1`).
-- PBKDF2-SHA256 password hashing with per-password salt.
-- Email verification with single-use, expiring tokens.
+- PBKDF2-SHA256 password hashing with per-password salt (260,000
+  iterations).
+- Email verification with single-use, expiring, hashed tokens.
 - Password reset with session revocation.
-- Account lockout after repeated failed sign-ins.
-- Revocable server-side sessions (logout works immediately).
-- Database-backed rate limits on registration, login, reset,
-  verification, discovery, and link checks.
-- Strict per-user profiles, bookmarks, and recommendations.
+- Account lockout after five failed sign-ins for 15 minutes.
+- Revocable server-side sessions, so logout works immediately.
+- Database-backed rate limits on registration, login, verification,
+  password reset, discovery, curated import, resume import, and link
+  checks.
+- Strict per-user profiles, bookmarks, applications, and
+  recommendations.
 - Demo workspace when authentication is disabled.
 - Secrets stay server-side; the frontend never receives API keys.
 
 ### Operations
+
 - SQLite for a single instance or PostgreSQL via `DATABASE_URL`.
-- Automatic legacy JSON import and schema migrations.
-- Transactional writes and a **cross-process** database discovery lock.
+- Automatic legacy JSON import and schema migrations (schema version 6).
+- Transactional writes and a cross-process database discovery lock.
 - HTML email digest (`notify.py --preview` / `--send`).
 - Verification and reset emails through Gmail SMTP.
 - GitHub Actions scheduled discovery with JSON snapshot persistence.
 - Docker multi-stage build; Render blueprint included.
-- 119 SQLite tests + 4 PostgreSQL integration tests, plus two Playwright
-  browser flows.
 
----
+### Autonomous applications (optional, local)
 
-## Architecture
+The auto-apply engine is an operator CLI that runs locally; the public
+web service never launches a browser. When enabled, it submits
+applications **without per-application approval**.
 
-```text
-                    GitHub Actions (schedule)
-                               |
-                               v
-   Tavily Search  ->  Gemini extraction  ->  validator  ->  deduplicator
-                               |                              |
-                               |                              v
-                     evidence + deadline checks          SQLite
-                                                             |
-                                                             v
- React dashboard  <----------  FastAPI REST API  <------  services
-       |                              |
-       |                              +--> JWT auth (optional)
-       |                              +--> on-demand link verification
-       +--> save / search / filter / detail drawer / profile editor
+- **Supported ATS hosts:** Greenhouse, Lever, Ashby, Workable,
+  SmartRecruiters, Recruitee, Jobvite, and Breezy.
+- **Refused hosts:** LinkedIn, Indeed, Glassdoor, ZipRecruiter, Monster,
+  Dice, Unstop, Internshala, Naukri, Wellfound, and Handshake are skipped
+  with a reason. Other hosts are unsupported and skipped.
+- **Safeguards:** `enabled` defaults to `false`; per-run (`max_per_run`)
+  and daily (`daily_cap`) caps; already-applied deduplication; `--plan`
+  previews without a browser; `--dry-run` fills forms without submitting;
+  CAPTCHAs and unknown required questions produce `needs_review` instead
+  of guesses.
+- **Outcomes:** every attempt is logged as `submitted`, `filled`,
+  `needs_review`, `failed`, or `skipped`. A confirmed submission marks
+  the application tracker as `applied`.
+
+Read the complete guide in [`docs/AUTO_APPLY.md`](docs/AUTO_APPLY.md)
+before enabling submission.
+
+## Screenshots and live demo
+
+![Opportunity Agent dashboard](docs/screenshots/dashboard.png)
+
+*Dashboard: category navigation, profile-aware ranking, filters, saved
+opportunities, and the application tracker.*
+
+![Opportunity detail drawer](docs/screenshots/opportunity-detail.png)
+
+*Opportunity detail drawer: eligibility, skills, evidence, source and
+application links, and manual link verification.*
+
+**Live demo:** <https://opportunity-agent-v39s.onrender.com>
+
+The live feed is updated through scheduled discovery and curated dataset
+imports. The public demo is deployed on a free Render web instance; see
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for its PostgreSQL
+configuration and production checklist. The free web instance sleeps
+after inactivity, so a GitHub Actions keep-alive workflow pings
+`/api/health` every 10 minutes.
+
+## System architecture
+
+```mermaid
+flowchart LR
+    subgraph Discovery["Discovery pipelines"]
+        GH["GitHub Actions scheduled discovery"] --> T["Tavily Search"]
+        T --> G["Gemini Extraction"]
+        G --> V["Validation"]
+        V --> D["Deduplication"]
+        C["Curated internship datasets"] --> D
+    end
+
+    D --> DB[("SQLite / PostgreSQL")]
+    DB --> API["FastAPI REST API"]
+    API --> AUTH["Optional JWT auth"]
+    API --> VER["On-demand link verification"]
+    API --> UI["React dashboard"]
+    UI --> USER["Student browser"]
+    DB --> AA["Local auto-apply CLI (optional)"]
+    AA --> ATS["Official ATS pages via Playwright"]
+    AA --> DB
 ```
 
-**Backend stack:** Python 3.10+, FastAPI, Pydantic, SQLite/PostgreSQL,
-psycopg, google-genai, Tavily, PyJWT, requests.
+**Discovery flow:** Tavily Search → Gemini Extraction → Validation →
+Deduplication → Database → FastAPI → React Dashboard.
 
-**Frontend stack:** React 19, Vite 8, JavaScript, CSS, ESLint.
+- The scheduled workflow in `.github/workflows/schedule.yml` runs
+  `run_agent.py`, exports a portable `opportunities.json` snapshot, and
+  commits the updated snapshot back to the repository.
+- The curated import path reads maintained open-source listing datasets,
+  normalizes and filters them, and merges them through the same
+  deduplication and storage layer.
+- The API serves validated opportunities, per-user profiles, bookmarks,
+  applications, recommendations, and discovery actions.
+- The optional local auto-apply CLI reads the same database, drives a
+  Playwright browser, writes an `auto_apply_runs` log, and updates the
+  application tracker. It is not exposed by any API route.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for request flows,
-schema, and trust boundaries, and [`docs/PRODUCT.md`](docs/PRODUCT.md)
-for the Unstop/Internshala product research and our original feature set.
-
----
-
-## Quick start (Windows PowerShell)
-
-### 1. Backend
-
-```powershell
-cd F:\opportunity-agent
-
-# Activate or create the virtual environment
-.\.venv\Scripts\Activate.ps1
-
-# Install dependencies
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-
-# Create local configuration (never commit .env)
-Copy-Item .env.example .env
-notepad .env   # add GEMINI_API_KEY and TAVILY_API_KEY
-
-# Run the API
-.\.venv\Scripts\python.exe -m uvicorn api:app --reload
-```
-
-- API: <http://127.0.0.1:8000>
-- Interactive docs: <http://127.0.0.1:8000/docs>
-- Health: <http://127.0.0.1:8000/api/health>
-
-### 2. Frontend
-
-In a second terminal:
-
-```powershell
-cd F:\opportunity-agent\frontend
-& F:\Tools\nodejs\npm.cmd install
-& F:\Tools\nodejs\npm.cmd run dev
-```
-
-Open <http://localhost:5173>. Vite proxies `/api` to FastAPI, so no CORS
-setup is needed for local development.
-
-> On this machine, use `npm.cmd` instead of `npm` because the PowerShell
-> script wrapper is blocked by execution policy.
-
-### 3. Production build
-
-```powershell
-cd F:\opportunity-agent\frontend
-& F:\Tools\nodejs\npm.cmd run build
-```
-
-FastAPI serves `frontend/dist` at `/` when `SERVE_FRONTEND=1`:
-
-```powershell
-$env:SERVE_FRONTEND = "1"
-.\.venv\Scripts\python.exe -m uvicorn api:app --host 0.0.0.0 --port 8000
-```
-
-### 4. Autonomous applications (optional)
-
-Auto-apply is an operator tool that runs on this machine; the public web
-service never launches a browser.
-
-```powershell
-cd F:\opportunity-agent
-
-# Configure it (never commit autoapply.json)
-Copy-Item autoapply.json.example autoapply.json
-notepad autoapply.json   # set resume_path and your screening answers
-
-# Install the browser driver
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\playwright.exe install
-
-# Preview what would be submitted, then fill without submitting
-.\.venv\Scripts\python.exe .\auto_apply.py --plan
-.\.venv\Scripts\python.exe .\auto_apply.py --dry-run
-
-# Autonomous submission (requires "enabled": true, or --force)
-.\.venv\Scripts\python.exe .\auto_apply.py --force --limit 5
-```
-
-> Defaults to the locally installed Microsoft Edge
-> (`browser_channel: "msedge"`), so `playwright install` is only needed
-> if you prefer bundled Chromium. Set `"headless": false` (or pass
-> `--headful`) to watch it work.
-
----
-
-## Environment variables
-
-| Variable | Purpose | Default |
-|---|---|---|
-| `GEMINI_API_KEY` | Gemini extraction | required for discovery |
-| `GEMINI_MODEL` | Gemini model ID | `gemini-3.5-flash-lite` |
-| `TAVILY_API_KEY` | Web search | required for discovery |
-| `OPPORTUNITY_DB_PATH` | SQLite file | `data/opportunity_agent.db` |
-| `DATABASE_URL` | PostgreSQL URL; overrides SQLite | empty |
-| `CORS_ORIGINS` | Comma-separated allowed origins | localhost:5173 |
-| `SERVE_FRONTEND` | Serve React build from FastAPI | `0` |
-| `PUBLIC_APP_URL` | Base URL used in account emails | `http://localhost:5173` |
-| `AUTH_REQUIRED` | Require sign-in for user data | `0` |
-| `AUTH_REQUIRE_VERIFIED` | Require verified email | `1` |
-| `AUTH_DEV_SHOW_TOKENS` | Expose dev verification/reset tokens | `0` |
-| `AUTH_SECRET` | JWT signing secret | dev fallback |
-| `AUTH_TOKEN_MINUTES` | Session lifetime | `10080` (7 days) |
-| `CURATED_CACHE_HOURS` | Curated dataset cache lifetime | `24` |
-| `RATE_LIMIT_ENABLED` | Database-backed abuse protection | `1` |
-| `TRUST_PROXY` | Trust `X-Forwarded-For` behind a proxy | `0` |
-| `SENDER_EMAIL` | Account/digest sender | optional |
-| `SENDER_PASSWORD` | Gmail app password | optional |
-| `RECEIVER_EMAIL` | Digest recipient | optional |
-
-Generate a production secret:
-
-```powershell
-.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-The configured Gemini model was verified against the API key with
-`client.models.list()`; no generation credits were used.
-
-### Testing verified accounts without SMTP
-
-For local authentication testing, use a development token flow:
-
-```powershell
-$env:AUTH_REQUIRED = "1"
-$env:AUTH_REQUIRE_VERIFIED = "1"
-$env:AUTH_DEV_SHOW_TOKENS = "1"
-$env:AUTH_SECRET = "local-development-secret"
-.\.venv\Scripts\python.exe -m uvicorn api:app --reload
-```
-
-With SMTP unset, the registration screen shows a **Verify now
-(development)** button. Never enable `AUTH_DEV_SHOW_TOKENS` on a public
-deployment; configure Gmail SMTP instead.
-
----
-
-## Discovery commands
-
-```powershell
-# One category, three Gemini extractions max
-.\.venv\Scripts\python.exe .\run_agent.py --category internship --limit 3
-
-# Revalidate stored records and export a JSON backup
-.\.venv\Scripts\python.exe .\clean_saved.py
-
-# Rank current opportunities in the terminal
-.\.venv\Scripts\python.exe .\recommend.py
-
-# Preview the email digest without sending
-.\.venv\Scripts\python.exe .\notify.py --preview
-
-# Send the digest (requires Gmail variables)
-.\.venv\Scripts\python.exe .\notify.py --send
-```
-
-`run_agent.py` revalidates existing records before saving, so expired or
-malformed rows do not silently accumulate.
-
----
-
-## Auto-apply commands
-
-```powershell
-# Show the plan (no browser)
-.\.venv\Scripts\python.exe .\auto_apply.py --plan
-
-# Fill every form but never submit
-.\.venv\Scripts\python.exe .\auto_apply.py --dry-run
-
-# Run autonomously; caps and de-duplication are enforced
-.\.venv\Scripts\python.exe .\auto_apply.py --force --limit 5
-
-# Narrow the run
-.\.venv\Scripts\python.exe .\auto_apply.py --force `
-  --types internship,job --min-score 60 --limit 10
-
-# Watch the browser and print a JSON summary
-.\.venv\Scripts\python.exe .\auto_apply.py --headful --json
-```
-
-`--force` runs even when `autoapply.json` has `"enabled": false`; a
-normal autonomous run just needs `enabled: true`. Each run writes
-`autoapply_report.json` (gitignored) and rows in `auto_apply_runs`.
-Configure behaviour in `autoapply.json` (see `autoapply.json.example`).
-
----
-
-## API overview
-
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| GET | `/` | – | API info or production React app |
-| GET | `/api` | – | API info |
-| GET | `/api/health` | – | Status, storage, auth mode |
-| GET | `/api/auth/status` | - | Sign-in/verification requirements |
-| POST | `/api/auth/register` | - | Create account or start verification |
-| POST | `/api/auth/login` | - | Exchange credentials for a session |
-| POST | `/api/auth/verify-email` | - | Consume verification token |
-| POST | `/api/auth/resend-verification` | - | Resend verification email |
-| POST | `/api/auth/forgot-password` | - | Send a reset link |
-| POST | `/api/auth/reset-password` | - | Set a new password |
-| POST | `/api/auth/logout` | Bearer | Revoke current session |
-| GET | `/api/auth/me` | Bearer | Current user |
-| GET | `/api/opportunities` | - | Validated opportunities |
-| POST | `/api/opportunities/verify` | User | Check stored links on demand |
-| GET | `/api/recommendations` | User | Ranked for current profile |
-| GET | `/api/profile` | User | Current profile |
-| PUT | `/api/profile` | User | Update current profile |
-| POST | `/api/profile/import-resume` | User | Parse PDF/DOCX/TXT into a profile |
-| POST | `/api/discover` | User | Run limited web discovery |
-| POST | `/api/discover/curated` | User | Import structured internship datasets |
-| GET | `/api/bookmarks` | User | Current user's bookmarks |
-| POST | `/api/bookmarks` | User | Save a bookmark |
-| DELETE | `/api/bookmarks?url=...` | User | Remove a bookmark |
-| GET | `/api/applications` | User | Application tracker rows and counts |
-| PUT | `/api/applications` | User | Set status/note for an opportunity |
-| DELETE | `/api/applications?url=...` | User | Stop tracking an opportunity |
-
-"User" means the demo user when `AUTH_REQUIRED=0`, or a valid bearer token
-when authentication is enabled.
-
----
-
-## Testing
-
-```powershell
-# Backend unit, database, auth, API, validation, scoring, digest,
-# and auto-apply tests
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest
-```
-
-Current result: **119 passed, 4 skipped** with SQLite (PostgreSQL tests
-are skipped unless a database is configured). With the local PostgreSQL
-server enabled: **123 passed**.
-
-```powershell
-# Starts a temporary PostgreSQL server with pgserver and runs the 3
-# PostgreSQL integration tests against it.
-.\.venv\Scripts\python.exe .\scripts\test_postgres.py
-```
-
-### Browser tests
-
-`scripts/e2e_bookmarks.py` verifies save → refresh → saved-view → remove →
-details drawer → mocked link check. Requires:
-- FastAPI on `127.0.0.1:8000`
-- Vite on `127.0.0.1:5173`
-- Microsoft Edge installed (Playwright uses `channel="msedge"`)
-
-```powershell
-.\.venv\Scripts\python.exe .\scripts\e2e_bookmarks.py
-```
-
-`scripts/e2e_auth.py` verifies registration → required email
-verification → profile save → logout → password reset → login →
-restored profile. It requires an auth-enabled backend on port `8001`
-with `AUTH_REQUIRE_VERIFIED=1` and `AUTH_DEV_SHOW_TOKENS=1`, plus a Vite
-server on port `5174` with `VITE_API_BASE=http://127.0.0.1:8001`. See
-the script docstring.
-
-Credit-consuming integration probes are deliberately isolated in
-`scripts/manual/` so `pytest` never spends Tavily or Gemini credits.
-
----
-
-## Docker
-
-> Docker is not installed on this development machine, so the image
-> recipe has not been executed here. The equivalent production path was
-> verified locally by building `frontend/dist` and serving it from
-> FastAPI with `SERVE_FRONTEND=1`.
-
-```powershell
-# Build the frontend and backend into one image
-docker build -t opportunity-agent .
-
-# Run with your local secrets
-docker run --rm -p 8000:8000 --env-file .env `
-  -e SERVE_FRONTEND=1 -e AUTH_REQUIRED=1 `
-  -v opportunity_data:/app/data opportunity-agent
-```
-
-Or:
-
-```powershell
-docker compose up --build
-```
-
-SQLite needs a persistent volume at `/app/data`. The included
-`render.yaml` describes a Render deployment; update `CORS_ORIGINS` to
-your real URL. Full instructions: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
-
----
-
-## Project structure
+schema, trust boundaries, and design trade-offs.
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Backend | Python 3.10+ (CI and Docker use 3.11), FastAPI 0.143.0, Pydantic 2.14.0, Uvicorn 0.54.0 |
+| AI and search | Gemini via `google-genai` 2.29.0, Tavily Search API via `requests` |
+| Auth and security | PyJWT 2.10.1 (HS256), PBKDF2-HMAC-SHA256, database-backed rate limits |
+| Storage | SQLite (default), PostgreSQL 16 via `DATABASE_URL` and `psycopg` 3.3.9 |
+| Document parsing | `pypdf` 7.1.0, `python-docx` 1.2.0, `python-multipart` 0.0.32 |
+| Frontend | React 19.2, Vite 8.3, JavaScript, CSS, ESLint 10 |
+| Auto-apply | Playwright 1.65.2 (local CLI only) |
+| Testing and tooling | pytest 9.2.0, httpx 0.28.1, pgserver 0.1.4, Ruff 0.17.5 |
+| Deployment and CI | Docker multi-stage build (Node 24 → Python 3.11), Docker Compose, Render, GitHub Actions |
+
+## Repository structure
 
 ```text
 opportunity-agent/
-├── api.py                  FastAPI app, auth dependencies, routes
-├── auth.py                 PBKDF2 hashing + JWT helpers
-├── database.py             SQLite schema, migrations, legacy import
-├── storage.py              Opportunity repository + JSON export
-├── bookmarks.py            Per-user bookmark repository
-├── profile.py              Per-user profile model + repository
-├── opportunity.py          Opportunity dataclass
-├── search.py               Tavily queries and search
-├── ai.py                   Gemini extraction + resume profile parsing
-resume.py               PDF/DOCX/TXT resume text extraction
-├── validator.py            Rule-based data validation
-├── dedup.py                URL/title deduplication
-├── verification.py         Honest on-demand link checks (SSRF-aware)
-├── scorer.py               Transparent 0–100 relevance score
-├── text_utils.py           Whitespace/encoding hygiene
-├── run_agent.py            Discovery pipeline CLI
-├── notify.py               HTML email digest
-├── autoapply.py            Auto-apply planning, settings, run log
-├── autoapply_browser.py    Playwright driver + ATS adapters
-├── auto_apply.py           Auto-apply CLI
-├── autoapply.json.example  Auto-apply configuration template
-├── agent.py                Legacy original drone scout (kept for history)
-├── tests/                  119 SQLite tests + 4 PostgreSQL tests
-├── scripts/
-│   ├── e2e_bookmarks.py    Playwright bookmark/details flow
-│   ├── e2e_auth.py         Playwright auth flow
-│   └── manual/             Credit-consuming integration probes
+├── api.py                     FastAPI app, Pydantic schemas, auth dependency, routes
+├── config.py                  Environment configuration
+├── auth.py                    PBKDF2 hashing, JWT sessions, verification/reset tokens
+├── auth_emails.py             Verification and reset email content
+├── mailer.py                  Gmail SMTP delivery
+├── rate_limit.py              Database-backed fixed-window rate limiter
+├── database.py                SQLite/PostgreSQL adapter, schema, migrations
+├── storage.py                 Opportunity repository + JSON export
+├── bookmarks.py               Per-user bookmark repository
+├── profile.py                 Per-user profile model + repository
+├── application_tracker.py     Per-user application tracker
+├── opportunity.py             Opportunity dataclass and allowed types
+├── search.py                  Tavily queries and search
+├── ai.py                      Gemini extraction and resume profile parsing
+├── resume.py                  PDF/DOCX/TXT text extraction
+├── validator.py               Rule-based data validation
+├── dedup.py                   URL and title/organization deduplication
+├── verification.py            SSRF-aware on-demand link checks
+├── scorer.py                  Transparent 0–100 relevance scoring
+├── text_utils.py              Text normalization helpers
+├── locks.py                   Cross-process database locks
+├── discovery_state.py         Candidate history for repeated discovery
+├── curated.py                 Curated internship dataset import
+├── run_agent.py               Discovery pipeline CLI
+├── recommend.py               Terminal recommendation CLI
+├── notify.py                  HTML email digest CLI
+├── clean_saved.py             Revalidate records and export JSON backup
+├── autoapply.py               Auto-apply settings, ATS classification, planning, run log
+├── autoapply_browser.py       Playwright driver and ATS form handling
+├── auto_apply.py              Auto-apply CLI
+├── autoapply.json.example     Auto-apply configuration template
+├── agent.py                   Legacy original scout, retained for history
+├── hackathons.json            Legacy data file for agent.py
+├── opportunities.json         Portable opportunity snapshot used by scheduled discovery
+├── requirements.txt           Runtime dependencies
+├── requirements-dev.txt       Development and test dependencies
+├── pytest.ini                 Pytest configuration
+├── ruff.toml                  Ruff lint configuration
+├── Dockerfile                 Multi-stage frontend + backend image
+├── docker-compose.yml         Single-service Docker + SQLite volume
+├── docker-compose.postgres.yml Docker + PostgreSQL 16
+├── render.yaml                Render deployment blueprint
+├── .env.example               Environment variable template
+├── .github/
+│   └── workflows/
+│       ├── tests.yml          CI: backend, PostgreSQL, frontend lint/build
+│       ├── schedule.yml       Scheduled discovery + snapshot commit + optional digest
+│       └── keepalive.yml      Pings the Render health endpoint
 ├── frontend/
-│   ├── src/App.jsx          Dashboard shell and data loading
-│   ├── src/AuthScreen.jsx   Sign-in / registration
-│   ├── src/OpportunityCard.jsx
-│   ├── src/OpportunityDetail.jsx
-│   ├── src/ProfileEditor.jsx
-│   └── vite.config.js       Dev proxy to FastAPI
+│   ├── src/
+│   │   ├── App.jsx            Dashboard shell, data loading, filters, navigation
+│   │   ├── AuthScreen.jsx     Sign-in, registration, verification, reset
+│   │   ├── OpportunityCard.jsx
+│   │   ├── OpportunityDetail.jsx
+│   │   ├── ProfileEditor.jsx
+│   │   ├── api.js             API base, token storage, fetch helpers
+│   │   └── utils.js           Date, deadline, host, and URL helpers
+│   ├── public/                Static assets
+│   ├── vite.config.js         Dev proxy to FastAPI
+│   ├── package.json           Frontend scripts and dependencies
+│   └── README.md              Frontend-specific notes
+├── scripts/
+│   ├── test_postgres.py       Runs PostgreSQL integration tests via pgserver
+│   ├── import_curated.py      Curated import CLI
+│   ├── e2e_bookmarks.py       Playwright bookmark/details flow
+│   ├── e2e_auth.py            Playwright auth/onboarding flow
+│   └── manual/                Credit-consuming Tavily/Gemini probes
+├── tests/                     123 tests: 119 SQLite-compatible + 4 PostgreSQL integration
 ├── docs/
-├── Dockerfile
-├── docker-compose.yml
-├── render.yaml
-├── requirements.txt
-└── requirements-dev.txt
+│   ├── ARCHITECTURE.md        System design, schema, trust boundaries
+│   ├── API.md                 Complete API reference
+│   ├── AUTO_APPLY.md          Auto-apply engine guide
+│   ├── DEVELOPMENT.md         Development, testing, troubleshooting
+│   ├── DEPLOYMENT.md          Render, Docker, PostgreSQL deployment
+│   ├── PRODUCT.md             Product research and comparison
+│   ├── INTERVIEW.md           Demo and interview guide
+│   └── screenshots/           Dashboard and detail-drawer screenshots
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── AGENTS.md                  Maintenance rules and checklists
+├── LICENSE
+└── README.md
 ```
 
-`data/opportunity_agent.db` is created at runtime and ignored by Git.
-`bookmarks.json` and `profile.json` are legacy/private local files and are
-also ignored.
+Runtime files such as `data/opportunity_agent.db`, `data/curated_cache/`,
+`autoapply.json`, `autoapply_report.json`, `profile.json`, `bookmarks.json`,
+`email_preview.html`, `frontend/dist/`, and `*.log` are generated locally
+and ignored by Git.
 
----
+## Prerequisites
 
-## Data model
+- **Python 3.10+** (CI and Docker use Python 3.11).
+- **Node.js 24 and npm** (used by CI and the Dockerfile; `package-lock.json`
+  is committed).
+- **Git**.
+- **API keys for live discovery:** `GEMINI_API_KEY` and `TAVILY_API_KEY`.
+  Browsing stored opportunities, the dashboard, and curated imports work
+  without them.
+- **Optional Gmail SMTP credentials** for verification, password-reset,
+  and digest emails (`SENDER_EMAIL` and `SENDER_PASSWORD`; `RECEIVER_EMAIL`
+  for digests).
+- **Optional PostgreSQL** via `DATABASE_URL`; SQLite is the default.
+- **Optional Docker** for containerized runs. See
+  [Deployment](#deployment).
+- **Optional Playwright and Microsoft Edge** (or bundled Chromium) for the
+  local auto-apply engine and browser tests.
 
-`Opportunity` fields: title, type, organization, description, source and
-application URLs, deadline, start date, location, remote flag, eligibility,
-required skills, fields, degree/year requirements, stipend, prize money,
-source host, confidence, verbatim evidence, and deadline evidence.
+## Installation
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/ramrock08-prog/opportunity-agent.git
+cd opportunity-agent
+```
+
+### 2. Backend
+
+**Windows PowerShell:**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install -r requirements.txt
+
+Copy-Item .env.example .env
+# Edit .env and set GEMINI_API_KEY and TAVILY_API_KEY.
+```
+
+**Linux/macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install -r requirements.txt
+
+cp .env.example .env
+# Edit .env and set GEMINI_API_KEY and TAVILY_API_KEY.
+```
+
+If PowerShell blocks virtual-environment activation, call
+`.\.venv\Scripts\python.exe` directly instead of activating; see
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#troubleshooting).
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+Use `npm ci` instead of `npm install` if you want a clean install from
+`package-lock.json` (as CI does).
+
+## Environment configuration
+
+Copy `.env.example` to `.env` and adjust values for your environment.
+Never commit `.env` or real credentials.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `GEMINI_API_KEY` | Gemini extraction and resume parsing | required for discovery and resume import |
+| `GEMINI_MODEL` | Gemini model ID | `gemini-3.5-flash-lite` |
+| `TAVILY_API_KEY` | Web search | required for discovery |
+| `APP_ENV` | Application environment label | `development` |
+| `OPPORTUNITY_DB_PATH` | SQLite file path | `data/opportunity_agent.db` |
+| `DATABASE_URL` | PostgreSQL URL; overrides SQLite when set | empty |
+| `CORS_ORIGINS` | Comma-separated allowed browser origins | `http://localhost:5173,http://127.0.0.1:5173` |
+| `SERVE_FRONTEND` | Serve `frontend/dist` from FastAPI | `0` |
+| `PUBLIC_APP_URL` | Base URL used in account emails | `http://localhost:5173` |
+| `AUTH_REQUIRED` | Require sign-in for user data | `0` |
+| `AUTH_REQUIRE_VERIFIED` | Require a verified email in auth mode | `1` |
+| `AUTH_DEV_SHOW_TOKENS` | Expose verification/reset tokens for local testing | `0` |
+| `AUTH_SECRET` | JWT signing secret | empty (development fallback; set in production) |
+| `AUTH_TOKEN_MINUTES` | Session lifetime in minutes | `10080` (7 days) |
+| `CURATED_CACHE_HOURS` | Curated dataset cache lifetime in hours | `24` |
+| `RATE_LIMIT_ENABLED` | Database-backed rate limiting | `1` |
+| `TRUST_PROXY` | Trust `X-Forwarded-For` behind a proxy | `0` |
+| `SENDER_EMAIL` | Gmail sender for account and digest email | optional |
+| `SENDER_PASSWORD` | Gmail app password | optional |
+| `RECEIVER_EMAIL` | Digest recipient | optional |
+
+The frontend has its own optional `.env` with `VITE_API_BASE` (see
+`frontend/.env.example`). Leave it empty for the local Vite proxy or the
+single-origin production build; set it when the frontend and backend are
+deployed separately.
+
+Generate a production signing secret:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+> **Warning:** `AUTH_DEV_SHOW_TOKENS=1` exposes verification and
+> password-reset tokens in API responses. Use it only for local
+> development. Never enable it on a public deployment; configure Gmail
+> SMTP instead. See
+> [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#authentication-testing-without-smtp).
+
+## Running locally
+
+Start the backend from the repository root with the virtual environment
+active:
+
+```bash
+python -m uvicorn api:app --reload
+```
+
+- API: <http://127.0.0.1:8000>
+- Interactive Swagger docs: <http://127.0.0.1:8000/docs>
+- Health check: <http://127.0.0.1:8000/api/health>
+
+By default `AUTH_REQUIRED=0`, so the app runs in demo mode and uses the
+local demo workspace. The frontend calls `/api/auth/status` to decide
+whether to show the dashboard directly or the sign-in screen.
+
+In a second terminal, start the frontend:
+
+```bash
+cd frontend
+npm run dev
+```
+
+Open <http://localhost:5173>. Vite proxies `/api` to
+`http://127.0.0.1:8000`, so no CORS setup is needed for local
+development.
+
+### Production-style local run
+
+Build the frontend and serve it from FastAPI:
+
+```bash
+cd frontend
+npm run build
+cd ..
+```
+
+**Windows PowerShell:**
+
+```powershell
+$env:SERVE_FRONTEND = "1"
+python -m uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+**Linux/macOS:**
+
+```bash
+SERVE_FRONTEND=1 python -m uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+FastAPI serves `frontend/dist` at `/` when `SERVE_FRONTEND=1` and the
+build directory exists.
+
+## Usage examples
+
+The commands below assume the virtual environment is active and run from
+the repository root.
+
+```bash
+# One category, three Gemini extractions maximum (CLI allows 1-20)
+python run_agent.py --category internship --limit 3
+
+# Revalidate stored records and export a JSON backup
+python clean_saved.py
+
+# Rank current opportunities in the terminal
+python recommend.py
+
+# Import curated internship datasets
+python scripts/import_curated.py --country India --limit 200
+
+# Preview the email digest without sending
+python notify.py --preview
+
+# Send the digest (requires Gmail variables)
+python notify.py --send
+```
+
+`run_agent.py` revalidates existing records before saving, so expired or
+malformed rows do not accumulate. The curated import uses no Tavily or
+Gemini credits; it reads maintained listing datasets and applies
+India/remote, undergraduate, and profile-relevance filters.
+
+### Auto-apply examples
+
+Install the development dependencies and browser driver first, and
+configure `autoapply.json` from `autoapply.json.example`:
+
+```bash
+python -m pip install -r requirements-dev.txt
+playwright install
+
+cp autoapply.json.example autoapply.json   # Windows: Copy-Item
+# Edit autoapply.json: set resume_path and your explicit answers.
+
+# Preview the plan without opening a browser
+python auto_apply.py --plan
+
+# Fill forms without submitting
+python auto_apply.py --dry-run
+
+# Autonomous submission (requires "enabled": true, or --force)
+python auto_apply.py --force --limit 5
+```
+
+> `--force` overrides the disabled configuration setting. Because
+> `submit` defaults to `true`, `--force` without `--dry-run` can submit
+> applications immediately. Review `--plan` and `--dry-run` first and
+> read [`docs/AUTO_APPLY.md`](docs/AUTO_APPLY.md).
+
+## API overview
+
+The API is built with FastAPI. Interactive Swagger documentation is
+available at `/docs` when the backend is running.
+
+| Area | Endpoints | Authentication |
+|---|---|---|
+| Meta and health | `GET /`, `GET /api`, `GET /api/health`, `GET /api/auth/status` | Public |
+| Accounts | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/auth/logout`, `GET /api/auth/me` | Public; logout and me require User |
+| Opportunities | `GET /api/opportunities`, `POST /api/opportunities/verify`, `POST /api/discover`, `POST /api/discover/curated` | Public for listing; User for actions |
+| Profile | `GET /api/profile`, `PUT /api/profile`, `POST /api/profile/import-resume` | User |
+| Bookmarks | `GET /api/bookmarks`, `POST /api/bookmarks`, `DELETE /api/bookmarks?url=...` | User |
+| Applications | `GET /api/applications`, `PUT /api/applications`, `DELETE /api/applications?url=...` | User |
+| Recommendations | `GET /api/recommendations` | User |
+
+**"User"** means the demo user when `AUTH_REQUIRED=0`, or a valid bearer
+token when `AUTH_REQUIRED=1`. In auth mode, send
+`Authorization: Bearer <token>`; missing, invalid, revoked, or expired
+tokens return `401`, and unverified accounts return `403` when
+`AUTH_REQUIRE_VERIFIED=1`.
+
+See [`docs/API.md`](docs/API.md) for the complete endpoint reference,
+request and response shapes, error codes, rate limits, and examples.
+
+## Database and data model
+
+SQLite is the default storage backend. Setting `DATABASE_URL` switches to
+PostgreSQL through the same repository layer. On first use the database
+creates its schema, applies migrations, imports the legacy
+`opportunities.json` snapshot once when empty, and migrates legacy
+`profile`/`bookmarks` tables into the demo account.
+
+Schema version 6 contains:
+
+| Table | Purpose |
+|---|---|
+| `opportunities` | Shared validated opportunity corpus (`payload` JSON plus indexed `source_key`, `type`) |
+| `users` | Accounts, password hashes, verification and lockout state |
+| `user_profiles` | Per-user profile payload |
+| `user_bookmarks` | Per-user saved opportunity URLs |
+| `sessions` | Revocable server-side JWT sessions |
+| `auth_tokens` | Hashed single-use verification and reset tokens |
+| `rate_limits` | Fixed-window counters |
+| `discovery_locks` | Cross-process discovery lock with expiry |
+| `discovery_candidates` | Candidate history for repeated discovery |
+| `application_status` | Per-user application tracker rows and notes |
+| `auto_apply_runs` | Auto-apply attempt log and daily-cap accounting |
+| `schema_meta` | Applied schema version metadata |
+
+`Opportunity` records contain: title, type, organization, description,
+source and application URLs, deadline, start date, location, remote flag,
+eligibility, required skills, fields, degree and year requirements,
+stipend, prize money, source, confidence, verbatim evidence, and deadline
+evidence.
 
 Relevance scoring is deliberately transparent:
 
@@ -533,149 +610,244 @@ Relevance scoring is deliberately transparent:
 | Remote preference | 10 |
 | Extraction confidence | 10 |
 
-The final score is normalized to 0–100. It is a **relevance estimate**,
-not an eligibility decision.
+The final score is normalized to 0–100 over the components that apply.
+It is a **relevance estimate**, not an eligibility decision. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#recommendation-scoring).
 
----
+## Security
 
-## Security notes
+Implemented controls:
 
-Implemented:
-- `.env`, local profile, bookmarks, auto-apply settings/reports, and
-  database files are gitignored.
-- Auto-apply stores no credentials, never solves a CAPTCHA, and refuses
-  hosts that forbid automation; it runs locally, not in the public web
-  service.
-- Password hashing uses PBKDF2-SHA256 with random salts.
+- `.env`, local profile, bookmarks, auto-apply settings/reports, database
+  files, and runtime logs are gitignored.
+- Auto-apply stores no credentials, never solves a CAPTCHA, refuses hosts
+  that prohibit automation, and runs only as a local CLI.
+- Passwords use PBKDF2-SHA256 with random salts (260,000 iterations).
 - JWT sessions are signed, expiring, and revocable server-side.
-- Email verification and password reset use single-use, expiring,
-  hashed tokens.
-- Failed sign-ins trigger a 15-minute account lockout.
+- Email verification and password reset use single-use, expiring, hashed
+  tokens.
+- Five failed sign-ins trigger a 15-minute account lockout.
 - Database-backed rate limits cover registration, login, verification,
-  password reset, discovery, and link checks.
-- Per-user queries prevent cross-account profile/bookmark access.
+  password reset, discovery, curated import, resume import, and link
+  checks.
+- Per-user queries prevent cross-account profile, bookmark, application,
+  and recommendation access.
 - API keys never reach the browser; auth tokens are sent as headers.
 - CORS uses an explicit allow-list.
-- Link verification rejects private/loopback hosts and re-checks every
-  redirect to reduce SSRF risk.
-- Frontend HTML escapes untrusted opportunity text via React; email HTML
-  is explicitly escaped.
+- Link verification rejects private, loopback, link-local, reserved, and
+  multicast hosts after DNS resolution and re-checks every redirect to
+  reduce SSRF risk.
+- Frontend HTML escapes untrusted opportunity text through React; email
+  HTML escapes dynamic values.
 - PostgreSQL is supported through the same tested repository layer.
 
-Remaining limitations:
+Security limitations:
+
 - No MFA/WebAuthn and no admin console.
-- Fixed-window rate limiting is database-backed but not a distributed
-  Redis limiter; it is adequate for this project's scale.
+- Rate limiting is fixed-window and database-backed, not a distributed
+  Redis limiter.
 - Gmail SMTP deliverability depends on the account's app-password setup.
-- No account email-change flow or data-export/delete workflow.
-- SQLite still serializes writes; use PostgreSQL for higher concurrency.
-- Docker has not been built on this Windows machine (Docker absent).
-- A public deployment still requires your Render account and secrets.
+- There is no account email-change flow and no data-export/delete
+  workflow.
+- SQLite serializes writes; use PostgreSQL for higher concurrency.
+- `AUTH_DEV_SHOW_TOKENS` must never be enabled on a public deployment.
 
-These are documented intentionally rather than hidden.
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#trust-boundaries) for
+the trust-boundary table and authentication design.
 
----
+## Testing
 
-## Live deployment
+Install the development dependencies, then run the backend suite:
 
-- **URL:** <https://opportunity-agent-v39s.onrender.com>
-- **Host:** Render Docker web service (free instance)
-- **Database:** Render PostgreSQL (free instance, Oregon)
-- **CI:** GitHub Actions (backend tests, frontend lint/build, PostgreSQL tests)
-- **Current feed:** 168 internships, 3 jobs, 1 scholarship, 1 fellowship
-  (198 total)
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
 
-The public demo intentionally runs with `AUTH_REQUIRE_VERIFIED=0` so
-visitors can create an account without needing an SMTP mailbox. Email
-verification is fully implemented and tested; to enforce it, add
-`SENDER_EMAIL` and `SENDER_PASSWORD` (Gmail app password) in Render,
-set `AUTH_REQUIRE_VERIFIED=1`, and redeploy. Do not enable
-`AUTH_DEV_SHOW_TOKENS` publicly.
+Verified test structure and results in this repository state:
 
-The free Render web instance sleeps after inactivity; a GitHub Actions
-keep-alive workflow pings `/api/health` every 10 minutes so the site
-normally opens immediately. The free PostgreSQL instance is managed by
-Render and may have its own retention policy.
+| Run | Result |
+|---|---|
+| Full suite without `TEST_POSTGRES_URL` (SQLite) | **119 passed, 4 skipped** |
+| Full suite with `TEST_POSTGRES_URL` set (PostgreSQL 16) | **123 passed** |
+| PostgreSQL-only test file (`tests/test_postgres.py`) | **4 tests** |
 
----
+- The suite contains **123 tests total**: **119 SQLite-compatible tests**
+  plus **4 PostgreSQL-specific integration tests**.
+- Without a PostgreSQL URL, the 4 PostgreSQL tests are skipped, so the
+  SQLite run reports **119 passed, 4 skipped**.
+- With `TEST_POSTGRES_URL` pointing at a running PostgreSQL database, all
+  **123 tests pass**.
+- `python scripts/test_postgres.py` starts a temporary PostgreSQL server
+  with `pgserver` and runs **only `tests/test_postgres.py` (4 tests)**.
+  It is a subset of the full suite, not a third test count. Set
+  `PGSERVER_DATA` to choose its data directory.
 
-## Roadmap status
+Frontend checks:
 
-- **Phase A — Core frontend:** complete (details, saved count, filters,
-  sorting, profile, search, states).
-- **Phase B - Backend architecture:** SQLite and PostgreSQL supported;
-  JSON storage replaced with automatic migrations.
-- **Phase C — AI quality:** evidence snippets, deadline-evidence rules,
-  on-demand link verification, deduplication, confidence scoring.
-- **Phase D — Original functionality:** email digest and scheduled GitHub
-  Actions restored on the generalized pipeline.
-- **Phase E - Accounts:** JWT auth, verification, reset, lockout,
-  revocable sessions, rate limits, and per-user isolation.
-- **Phase F - Deployment:** deployed on Render with PostgreSQL, Docker
-  packaging, CI, and documentation. Email verification is one environment
-  variable away once SMTP credentials are added.
-- **Phase G — Interview readiness:** see
-  [`docs/INTERVIEW.md`](docs/INTERVIEW.md) for a demo script, likely
-  questions, and a code tour.
-- **Phase H — Autonomous apply:** a Playwright auto-apply engine with
-  per-run and daily caps, a run log, and honest refusals on boards that
-  forbid automation.
+```bash
+cd frontend
+npm run lint
+npm run build
+```
 
----
+Both pass locally. CI (`.github/workflows/tests.yml`) runs three jobs:
+backend pytest on SQLite, PostgreSQL integration tests
+(`tests/test_postgres.py`) against a `postgres:16` service, and frontend
+`npm ci`, lint, and build.
 
-## Honest limitations
+Two Playwright browser scripts cover end-to-end flows:
+
+- `scripts/e2e_bookmarks.py` — save, refresh, saved view, remove, detail
+  drawer, and mocked link check.
+- `scripts/e2e_auth.py` — registration, required email verification,
+  profile onboarding, resume import, logout, password reset, login, and
+  restored profile.
+
+They require running backend and Vite servers plus Microsoft Edge
+(`channel="msedge"`), and are not part of `pytest`. Both scripts were
+executed locally against disposable SQLite databases and passed. Setup
+details are in
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#playwright-browser-testing).
+
+Credit-consuming Tavily/Gemini probes live in `scripts/manual/` and are
+deliberately excluded from `pytest`. See
+[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md#manual-integration-probes).
+
+## Deployment
+
+### Render
+
+The live demo is configured in `render.yaml` as a Render Docker web
+service with:
+
+- health check `/api/health`;
+- generated `AUTH_SECRET`;
+- rate limiting enabled and `TRUST_PROXY=1`;
+- secret prompts for Gemini, Tavily, and email credentials;
+- SQLite fallback at `/app/data/opportunity_agent.db` for ephemeral
+  instances.
+
+The public demo runs with `AUTH_REQUIRE_VERIFIED=0` so visitors can create
+an account without an SMTP mailbox. For durable accounts, bookmarks, and
+tracker data, attach a Render PostgreSQL instance and set `DATABASE_URL`
+to its internal connection string. Full instructions, production
+checklist, backups, and smoke tests are in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+### Docker
+
+> **Docker support is configured in the repository but has not been
+> independently verified in the current environment.** The equivalent
+> single-origin path (built frontend served by FastAPI with
+> `SERVE_FRONTEND=1`) was verified locally.
+
+Build and run with SQLite and a persistent volume:
+
+```bash
+docker build -t opportunity-agent .
+
+docker run --rm -p 8000:8000 --env-file .env -e SERVE_FRONTEND=1 -e AUTH_REQUIRED=1 -v opportunity_data:/app/data opportunity-agent
+```
+
+Or use the included Compose files:
+
+```bash
+# Single service with SQLite volume at /app/data
+docker compose up --build
+
+# App + PostgreSQL 16
+POSTGRES_PASSWORD=choose-a-strong-password docker compose -f docker-compose.postgres.yml up --build
+```
+
+The image builds the React frontend with Node 24, installs Python
+dependencies into a Python 3.11 runtime image, sets `SERVE_FRONTEND=1`
+and `APP_ENV=production`, and serves the app and API from port 8000.
+SQLite requires a persistent volume at `/app/data`. See
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for environment configuration,
+PostgreSQL deployment, and verification steps.
+
+### GitHub Actions
+
+| Workflow | Trigger | Purpose |
+|---|---|---|
+| `.github/workflows/tests.yml` | Push and pull request | Backend tests, PostgreSQL integration tests, frontend lint and build |
+| `.github/workflows/schedule.yml` | Daily at 06:00 UTC and manual dispatch | Runs `run_agent.py` for one category, exports `opportunities.json`, commits the snapshot, and optionally sends the digest |
+| `.github/workflows/keepalive.yml` | Every 10 minutes and manual dispatch | Pings the Render `/api/health` endpoint |
+
+The scheduled discovery workflow skips cleanly when `GEMINI_API_KEY` or
+`TAVILY_API_KEY` secrets are missing. The live feed is updated through
+scheduled discovery and curated dataset imports.
+
+## Known limitations
 
 - Search snippets can be incomplete; extraction may miss facts.
 - A reachable URL does not prove a role is open.
 - Eligibility and deadlines are only as reliable as the source snippet.
 - Discovery quality depends on Tavily ranking and Gemini extraction.
 - The app intentionally keeps records with unknown deadlines rather than
-  inventing one (validation rejects only dates that are malformed or past).
+  inventing one; validation rejects only dates that are malformed or in
+  the past.
 - Existing stored records may contain older encoding artifacts; new
   records are cleaned automatically.
+- Curated import quality depends on upstream open-source listing
+  datasets and their freshness.
 - Auto-apply submits only on supported ATS career pages. Job boards that
   forbid automation are refused, so coverage depends on where a listing
   is hosted.
 - Auto-apply cannot solve CAPTCHAs or assessments; those applications
   stop at `needs_review`.
-- ATS forms change over time; a changed form degrades to
-  `needs_review` rather than submitting incomplete answers.
-- Auto-apply answers come only from your profile and the answers you
-  write in `autoapply.json`. It never invents an answer.
+- ATS forms change over time; a changed form degrades to `needs_review`
+  rather than recording an unconfirmed submission.
+- Auto-apply answers come only from the profile and explicit
+  `autoapply.json` answers; the engine does not invent answers.
+- The auto-apply CLI operates on the demo user workspace (user id `1`),
+  not on arbitrary authenticated web accounts.
+- Docker support is configured but has not been independently verified in
+  the current environment.
+- The public Render deployment requires your own Render account, database
+  configuration, and secrets; availability depends on the hosting
+  provider and external services.
+- No MFA/WebAuthn, admin console, email-change flow, or data
+  export/delete workflow is implemented.
 
-Always verify on the official page before applying.
+Always verify eligibility, deadlines, and application status on the
+official page before applying.
 
----
+Future development priorities will be tracked through GitHub Issues.
 
-## Documentation maintenance rule
+## Documentation
 
-This README is part of the definition of done. Every change that affects
-features, setup, APIs, tests, deployment, or the live feed **must** update:
+| Document | Contents |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Request flows, schema, portability layer, scoring, trust boundaries, design trade-offs |
+| [`docs/API.md`](docs/API.md) | Complete API reference: endpoints, auth, bodies, responses, errors, rate limits |
+| [`docs/AUTO_APPLY.md`](docs/AUTO_APPLY.md) | Auto-apply architecture, configuration, CLI flags, safeguards, logs, troubleshooting |
+| [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) | Development setup, auth testing without SMTP, tests, PostgreSQL, Playwright, probes, troubleshooting |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Render, Docker, PostgreSQL, email, backups, smoke tests, rollback |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | Unstop/Internshala research and product direction |
+| [`docs/INTERVIEW.md`](docs/INTERVIEW.md) | Demo script, engineering decisions, likely questions, code tour |
+| [`CHANGELOG.md`](CHANGELOG.md) | Dated change history |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow, testing and documentation expectations, PR and security rules |
+| [`AGENTS.md`](AGENTS.md) | Repository maintenance rules and checklists |
 
-1. `README.md` (features, commands, counts, limitations)
-2. `CHANGELOG.md` (what changed and when)
-3. `docs/ARCHITECTURE.md` and `docs/PRODUCT.md` when behavior changes
+## Contributing
 
-See [`AGENTS.md`](AGENTS.md) for the short checklist. The goal is that the
-README always describes the current project, not an older version.
+Contributions are welcome. Before opening a pull request:
 
----
+1. Read [`CONTRIBUTING.md`](CONTRIBUTING.md).
+2. Run the backend tests (`python -m pytest`) and, when relevant,
+   PostgreSQL tests, frontend lint, and frontend build.
+3. Update documentation and `CHANGELOG.md` for changes that affect
+   features, setup, APIs, tests, deployment, or the live feed.
 
-## Changelog
-
-See [`CHANGELOG.md`](CHANGELOG.md). Recent highlights:
-
-- **21 Nov 2026** — curated internship import (17,000+ listings), one-click
-  Apply panel with saved contact details, location filter, application
-  tracker, skill match/gaps, similar opportunities, keep-alive workflow.
-- **15 Nov 2026** — deep profile-aware discovery, resume onboarding,
-  advanced filters, closing-deadline radar.
-- **14 Nov 2026** — public Render deployment with PostgreSQL, JWT accounts,
-  email verification/reset, rate limits, and CI.
-
----
+`CONTRIBUTING.md` contains the full code contribution workflow, testing
+expectations, documentation update requirements, pull request
+requirements, and security/secret-handling rules.
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE). The legacy `agent.py` is retained in this
-repository for history and is not used by the web application.
+MIT. See [`LICENSE`](LICENSE).
+
+The legacy `agent.py` and `hackathons.json` are retained in this
+repository for history and are not used by the web application.

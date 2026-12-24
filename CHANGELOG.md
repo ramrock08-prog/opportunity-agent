@@ -3,6 +3,63 @@
 All notable changes to Opportunity Agent are recorded here. The README
 and this changelog are updated together for every change.
 
+> **Note (2026-12-25):** Live-feed totals recorded in earlier dated
+> entries could not be independently verified and have been removed or
+> qualified below. The dated feature and history entries are otherwise
+> preserved.
+
+## 2026-12-25 — Documentation refactor
+
+- Reorganized `README.md` around overview, problem statement, features,
+  screenshots, architecture, stack, repository structure, prerequisites,
+  installation, environment configuration, local running, usage examples,
+  API overview, data model, security, testing, deployment, limitations,
+  documentation links, contributing, and license.
+- Moved detailed documentation into new files:
+  - `docs/AUTO_APPLY.md` — auto-apply architecture, supported and blocked
+    ATS hosts, configuration, CLI flags, caps, duplicate prevention, logs,
+    CAPTCHA and required-question handling, failure handling,
+    troubleshooting, security, and responsible use.
+  - `docs/API.md` — complete endpoint reference with auth requirements,
+    request and response shapes, error codes, rate limits, and examples.
+  - `docs/DEVELOPMENT.md` — development setup, authentication testing
+    without SMTP, development tokens, local and PostgreSQL testing,
+    Playwright browser flows, manual probes, and troubleshooting.
+  - `CONTRIBUTING.md` — contribution workflow, testing and documentation
+    expectations, pull request requirements, and security/secret rules.
+- Removed unverified live-feed counts from `README.md`. The live API
+  reported `storage: unavailable` and `/api/opportunities` returned
+  `500` during this revision, so the README now states that the live
+  feed is updated through scheduled discovery and curated dataset
+  imports. Historical live-feed totals in earlier changelog entries were
+  also removed or qualified rather than presented as verified counts.
+- Corrected PostgreSQL test documentation: the suite has **123 tests** =
+  **119 SQLite-compatible tests** + **4 PostgreSQL integration tests**.
+  Verified locally: **119 passed, 4 skipped** without
+  `TEST_POSTGRES_URL`; **123 passed** with PostgreSQL 16. The
+  `scripts/test_postgres.py` script runs only the **4** PostgreSQL
+  integration tests, not 3.
+- Removed the manually maintained "Last updated" date from `README.md`.
+- Removed machine-specific paths and local execution-policy workarounds
+  from general installation documentation; Windows-specific workarounds
+  are documented only in `docs/DEVELOPMENT.md` troubleshooting.
+- Documented Docker as configured in the repository but not independently
+  verified in the current environment; removed machine-specific wording.
+- Made `scripts/test_postgres.py` portable: the default `pgserver` data
+  directory is now `opportunity-agent-pgdata` under the system temporary
+  directory, with `PGSERVER_DATA` as an override. Verified: 4 passed.
+- Verified both Playwright browser flows locally against disposable
+  SQLite databases: `scripts/e2e_bookmarks.py` and `scripts/e2e_auth.py`
+  passed.
+- Verified the single-origin production path locally: the built frontend
+  served by FastAPI with `SERVE_FRONTEND=1` returned the React HTML at
+  `/`, healthy `/api/health`, and working `/api/opportunities`.
+- Re-ran the SQLite suite in the final state: 119 passed, 4 skipped.
+- Preserved the legacy project history in the [Project history](#project-history)
+  section below and retained `agent.py` and `hackathons.json`.
+- No application logic, API behavior, database schema, or frontend
+  functionality was changed.
+
 ## 2026-11-23 — Autonomous auto-apply
 
 - Added an **autonomous auto-apply engine** (`autoapply.py`,
@@ -33,9 +90,9 @@ and this changelog are updated together for every change.
 
 - Added a **location filter** (for example `India`, `Bengaluru`, `Remote`)
   to the advanced filter panel.
-- Imported structured open-source internship datasets:
-  **17,000+ listings scanned**, filtered for India/remote, producing
-  **193 internships** live (198 records total).
+- Imported structured open-source internship datasets, filtered for
+  India/remote. Dated live-feed and scan totals originally recorded here
+  were not independently verified and were removed on 2026-12-25.
 - Added the **Apply flow**: saved contact details, one-click copy of an
   application kit, opens the official application page, and marks the
   opportunity as applied.
@@ -80,8 +137,9 @@ and this changelog are updated together for every change.
   and prioritizes **Summer 2027** internships, the correct cycle for a
   3rd-year / 5th-semester student graduating in 2028. Master's/PhD/MBA-only
   roles are excluded.
-- Re-imported the live curated set: **173 records** (168 internships,
-  3 jobs, 1 scholarship, 1 fellowship).
+- Re-imported the live curated set after applying the undergraduate and
+  Summer 2027 filters. Dated record totals originally recorded here were
+  not independently verified and were removed on 2026-12-25.
 - Confirmed no `Summer2028` open-source datasets exist yet, so the
   curated import stays on the 2027 sources.
 - Simplified **Apply**: clicking Apply directly opens the official
@@ -142,3 +200,11 @@ and this changelog are updated together for every change.
 - Added evidence snippets and deadline-evidence rules.
 - Added the React details drawer and saved-opportunity flows.
 - Added the email digest and generalized GitHub Actions discovery.
+
+## Project history
+
+Opportunity Agent began as an earlier drone-hackathon scout. Its search,
+AI filtering, link checking, email digest, and GitHub Actions ideas were
+preserved and generalized into the current platform. The original
+`agent.py` and its empty `hackathons.json` data file remain in the
+repository for history and are not used by the web application.

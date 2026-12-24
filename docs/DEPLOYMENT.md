@@ -35,33 +35,46 @@ redeploy.
 
 ## Option 1: Docker + SQLite (single service, persistent disk)
 
-```powershell
-cd F:\opportunity-agent
+Run from the repository root:
 
+```bash
 docker build -t opportunity-agent .
 
-docker run --rm -p 8000:8000 `
-  --env-file .env `
-  -e APP_ENV=production `
-  -e SERVE_FRONTEND=1 `
-  -e AUTH_REQUIRED=1 `
-  -e AUTH_REQUIRE_VERIFIED=1 `
-  -e AUTH_DEV_SHOW_TOKENS=0 `
-  -e PUBLIC_APP_URL=http://localhost:8000 `
-  -v opportunity_data:/app/data `
+docker run --rm -p 8000:8000 \
+  --env-file .env \
+  -e APP_ENV=production \
+  -e SERVE_FRONTEND=1 \
+  -e AUTH_REQUIRED=1 \
+  -e AUTH_REQUIRE_VERIFIED=1 \
+  -e AUTH_DEV_SHOW_TOKENS=0 \
+  -e PUBLIC_APP_URL=http://localhost:8000 \
+  -v opportunity_data:/app/data \
   opportunity-agent
 ```
+
+On Windows PowerShell, use the same command on one line or replace the
+`\` line continuations with backticks (`` ` ``).
 
 Open <http://localhost:8000>. FastAPI serves the React build and the API
 from the same origin.
 
-> Docker was not installed on the development machine, so the image was
-> not built locally. The same production path was verified by building
-> `frontend/dist` and serving it from FastAPI with `SERVE_FRONTEND=1`.
+> **Docker support is configured in the repository but has not been
+> independently verified in the current environment.** The image recipe
+> builds the React frontend and serves it from FastAPI with
+> `SERVE_FRONTEND=1`; the equivalent single-origin path was verified
+> locally (React HTML at `/`, healthy `/api/health`, and working
+> `/api/opportunities`). Verify the build and run commands in your own
+> Docker environment before relying on them in production.
 
 ## Option 2: Docker + PostgreSQL
 
 `docker-compose.postgres.yml` starts PostgreSQL 16 and the app:
+
+```bash
+POSTGRES_PASSWORD=choose-a-strong-password docker compose -f docker-compose.postgres.yml up --build
+```
+
+On Windows PowerShell:
 
 ```powershell
 $env:POSTGRES_PASSWORD = "choose-a-strong-password"
@@ -139,11 +152,16 @@ database, runs discovery, and commits the updated snapshot.
 ### PostgreSQL
 
 Use the provider's automated backups. Schema creation is automatic. The
-integration test suite can be run against a real server with:
+four PostgreSQL integration tests can be run against a temporary
+PostgreSQL server with:
 
-```powershell
-.\.venv\Scripts\python.exe .\scripts\test_postgres.py
+```bash
+python scripts/test_postgres.py
 ```
+
+To run the full test suite (123 tests) against PostgreSQL, set
+`TEST_POSTGRES_URL` to a disposable test database; see
+[`docs/DEVELOPMENT.md`](DEVELOPMENT.md#postgresql-integration-testing).
 
 Do **not** commit user bookmarks or profiles. The snapshot contains only
 the shared opportunity corpus.

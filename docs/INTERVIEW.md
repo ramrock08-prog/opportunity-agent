@@ -25,11 +25,14 @@ software engineering or AI/ML placement interview.
 5. **Profile** — change a skill or interest, save, and show the
    recommendation score/reasons changing.
 6. **API docs** — open `/docs`, mention validation and auth dependencies.
-7. **Tests** — run `pytest`, mention 119 SQLite tests plus 4 PostgreSQL
-   integration tests and the Playwright flows.
+7. **Tests** — run `pytest`, mention 123 tests total: 119 SQLite-compatible
+   tests plus 4 PostgreSQL integration tests. Without PostgreSQL the run
+   is 119 passed and 4 skipped; with `TEST_POSTGRES_URL` it is 123 passed.
+   The PostgreSQL script runs the 4 integration tests only.
 8. **Auto-apply** — run `python auto_apply.py --plan`, then `--dry-run`.
    Show that unsupported or anti-automation boards are listed as
-   `skipped` with a reason, and that the engine never submits blindly.
+   `skipped` with a reason, and that CAPTCHAs and unknown required
+   questions stop at `needs_review` instead of being guessed.
 9. **Architecture** — open `docs/ARCHITECTURE.md`; discuss trust
    boundaries and SQLite trade-offs.
 
@@ -181,8 +184,13 @@ contains. The product communicates this uncertainty instead of hiding it.
 
 ## Metrics to quote accurately
 
-- 123 automated tests: 119 SQLite + 4 PostgreSQL integration tests.
-- 2 Playwright browser flows (bookmarks/detail, verification/reset/profile).
+- 123 automated tests: 119 SQLite-compatible + 4 PostgreSQL integration
+  tests. Verified runs: 119 passed and 4 skipped without
+  `TEST_POSTGRES_URL`; 123 passed with PostgreSQL. The PostgreSQL script
+  (`scripts/test_postgres.py`) runs the 4 integration tests only.
+- 2 Playwright browser scripts (bookmarks/detail, verification/reset/profile);
+  they require running servers and Microsoft Edge and are not part of
+  `pytest`. Both passed locally against disposable SQLite databases.
 - 7 opportunity categories.
 - 6 scoring components with transparent reasons.
 - Storage migration: legacy JSON → SQLite/PostgreSQL (schema version 6).
@@ -195,5 +203,7 @@ contains. The product communicates this uncertainty instead of hiding it.
   application tracker, skill gaps, deadline radar, similar opportunities,
   autonomous ATS auto-apply.
 
-Avoid quoting user numbers or deployment traffic; the project has not
-been publicly deployed yet.
+Avoid quoting user numbers or deployment traffic unless you have verified
+them against the live deployment. The live feed is updated through
+scheduled discovery and curated dataset imports; do not quote feed counts
+that have not been verified against the live database or API.

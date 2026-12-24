@@ -159,11 +159,13 @@ useful evidence.
 5. `autoapply_browser.ApplicationBot` opens each form in Playwright,
    fills fields by label, uploads the resume, answers known screening
    questions, and submits.
-6. A CAPTCHA, an unknown required question, or a missing confirmation
-   screen stops the submission and records `needs_review`; the form is
-   never submitted blindly.
-7. Every attempt is written to `auto_apply_runs`. A confirmed
-   submission also sets the tracker row to `applied`.
+6. A CAPTCHA, an unknown required question, or a missing submit button
+   records `needs_review` without submitting. If the submit button was
+   clicked but no confirmation signal is detected, the attempt is also
+   recorded as `needs_review` (not `submitted`); the application may have
+   been sent and should be checked manually.
+7. Every attempt is written to `auto_apply_runs`. Only a confirmed
+   submission sets the tracker row to `applied`.
 
 The engine never stores credentials and never solves a CAPTCHA. It is a
 local/operator tool: the public web service does not launch browsers.
