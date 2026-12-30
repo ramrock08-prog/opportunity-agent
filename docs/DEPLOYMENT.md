@@ -3,8 +3,14 @@
 The project is deployed on Render:
 
 - **App:** <https://opportunity-agent-v39s.onrender.com>
-- **Database:** Render PostgreSQL (free, Oregon)
+- **Database:** SQLite fallback at `/app/data/opportunity_agent.db` (ephemeral)
 - **CI:** GitHub Actions
+
+> The earlier Render PostgreSQL instance expired and was removed after
+> its 30-day free-tier period. The live service currently runs on the
+> SQLite fallback, so accounts, bookmarks, and tracker data reset on
+> restart or deploy. Attach a new PostgreSQL database via `DATABASE_URL`
+> for durable storage (see Option 3).
 
 The public demo intentionally runs with `AUTH_REQUIRE_VERIFIED=0` so
 visitors can sign up without a configured SMTP mailbox. Verification is
@@ -101,17 +107,22 @@ import if the database is empty. `DATABASE_URL` takes precedence over
 - secret prompts for Gemini, Tavily, and email credentials
 - free-plan SQLite fallback at `/app/data/opportunity_agent.db`
 
-The live service uses a **Render PostgreSQL** database instead of the
-ephemeral SQLite fallback. Create a free Render Postgres instance in the
-same region (Oregon) and set `DATABASE_URL` from its internal connection
-string. Cross-region internal URLs do not work.
+The free web plan has ephemeral storage; PostgreSQL is required for
+durable accounts/bookmarks. To attach one, create a Render PostgreSQL
+instance in the same region (Oregon) and set `DATABASE_URL` from its
+internal connection string. Cross-region internal URLs do not work.
 
 ```text
 New Render Blueprint -> select this repository -> apply render.yaml
 ```
 
-The free web plan has ephemeral storage; PostgreSQL is required for
-durable accounts/bookmarks.
+**Free-tier database expiry:** Render's free PostgreSQL instances expire
+30 days after creation and are then removed. A workspace can have only
+one active free-tier database at a time. Before expiry, migrate the data
+or replace the instance, update `DATABASE_URL` on the web service, and
+redeploy. If `DATABASE_URL` points at a deleted instance, `/api/health`
+reports `"status": "degraded"` and `"storage": "unavailable"`, and API
+storage routes return `500`.
 
 ## Email configuration
 

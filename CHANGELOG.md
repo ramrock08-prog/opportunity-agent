@@ -8,6 +8,19 @@ and this changelog are updated together for every change.
 > qualified below. The dated feature and history entries are otherwise
 > preserved.
 
+## 2026-12-31 — Restore live service storage
+
+- Fixed the live demo returning `500` for storage routes: the Render
+  PostgreSQL instance used by `DATABASE_URL` had expired and been
+  removed after its 30-day free-tier period.
+- Removed the stale `DATABASE_URL` from the Render web service so the app
+  uses its SQLite fallback at `/app/data/opportunity_agent.db`, then
+  triggered a fresh deploy. `/api/health` now returns
+  `"status": "ok"` and `/api/opportunities` returns the seeded feed.
+- Documented Render free PostgreSQL expiry, the one-free-database
+  workspace limit, and how to attach a replacement PostgreSQL instance
+  for durable accounts/bookmarks in `docs/DEPLOYMENT.md`.
+
 ## 2026-12-25 — Documentation refactor
 
 - Reorganized `README.md` around overview, problem statement, features,
